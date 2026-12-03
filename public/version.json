@@ -8,8 +8,8 @@
     ],
     "changelog": [
         {
-            "type": "fixed",
-            "text": "Perbaikan Import excel jawal kirim"
+            "type": "added",
+            "text": "Penambahan pencarian stok bahan WH-21"
         }
     ]
 }
