@@ -84,6 +84,10 @@
               <span class="qty-focus">{{ lastScanned.Stok_Sistem }} m</span>
             </div>
             <div class="info-item">
+              <label>Lebar</label>
+              <span class="qty-focus">{{ Number(lastScanned.Lebar || 0).toFixed(2) }} m</span>
+            </div>
+            <div class="info-item">
               <label>Gudang</label>
               <span class="badge-gdg">{{ lastScanned.Gudang }}</span>
             </div>
@@ -121,6 +125,13 @@
               class="input-mini-search"
             />
           </div>
+          <button
+            v-if="filteredList.length > 0"
+            class="btn-export-excel"
+            @click="handleExportExcel"
+          >
+            📊 Export Excel
+          </button>
         </div>
 
         <div class="list-container">
@@ -129,6 +140,7 @@
             <span class="th-barcode">Barcode</span>
             <span class="th-name">Nama Barang</span>
             <span class="th-qty text-right">Stok</span>
+            <span class="th-qty text-right">Lebar</span>
           </div>
 
           <div
@@ -158,6 +170,9 @@
               <div class="card-right">
                 <div class="stok-tag">{{ item.Stok_Sistem }} m</div>
               </div>
+              <div class="card-right">
+                <div class="stok-tag lebar-tag">{{ Number(item.Lebar || 0).toFixed(2) }} m</div>
+              </div>
             </div>
 
           <div v-if="filteredList.length === 0" class="empty-state">
@@ -178,6 +193,7 @@
 import { ref, computed, onMounted, watch } from "vue";
 import { useRouter } from "vue-router";
 import api from "@/services/api";
+import { exportExcelSingle } from "@/utils/excelExport";
 
 const router = useRouter();
 
@@ -331,6 +347,47 @@ const clearDisplay = () => {
   lastScanned.value = null;
   showSuggestions.value = false;
   fetchInventoryList();
+};
+
+const handleExportExcel = async () => {
+  if (filteredList.value.length === 0) {
+    alert("Tidak ada data inventaris untuk di-export.");
+    return;
+  }
+
+  try {
+    const fileName = `Inventaris_Barcode_MMT_${new Date().toISOString().substring(0, 10)}.xlsx`;
+    const columns = [
+      { header: "Barcode Rol", key: "Barcode", width: 20, align: "center" },
+      { header: "Kode Bahan", key: "Kode", width: 16, align: "center" },
+      { header: "Nama Bahan", key: "Nama_Bahan", width: 34 },
+      { header: "Gudang", key: "Gudang", width: 14, align: "center" },
+      { header: "Stok Sistem (m)", key: "Stok_Sistem", width: 16, numFmt: "#,##0.00", align: "right" },
+      { header: "Lebar (m)", key: "Lebar", width: 10, numFmt: "#,##0.00", align: "right" },
+      { header: "Status Scan", key: "Status_Scan", width: 14, align: "center" },
+    ];
+
+    const rows = filteredList.value.map((item) => ({
+      Barcode: item.Barcode,
+      Kode: item.Kode || "-",
+      Nama_Bahan: item.Nama_Bahan || "-",
+      Gudang: item.Gudang || "-",
+      Stok_Sistem: Number(item.Stok_Sistem || 0),
+      Lebar: Number(item.Lebar || 0),
+      Status_Scan: scannedBarcodes.value.has(item.Barcode) ? "TER-SCAN" : "BELUM",
+    }));
+
+    await exportExcelSingle(
+      fileName,
+      "InventarisBarcode",
+      columns,
+      rows,
+      `DAFTAR INVENTARIS BARCODE ROL (Gudang: ${selectedGudang.value || "SEMUA GUDANG"})`,
+    );
+    alert("Export Excel berhasil diunduh.");
+  } catch (e) {
+    alert("Gagal export Excel: " + (e?.response?.data?.message || e?.message || e));
+  }
 };
 
 onMounted(() => {

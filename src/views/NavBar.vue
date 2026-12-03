@@ -1175,6 +1175,7 @@ const allMenuGroups = [
                 targetLocation:
                     "Transaksi > Lintas Divisi > Lintas Divisi > Maklon Barang",
                 sourceMenu: "Produksi MMT > Maklon Barang",
+                targetPath: "/garmen/maklon/makloon-barang",
             },
             {
                 name: "SJ Hasil Maklon",
@@ -1184,6 +1185,7 @@ const allMenuGroups = [
                 targetLocation:
                     "Transaksi > Lintas Divisi > Lintas Divisi > SJ Hasil Maklon",
                 sourceMenu: "Produksi MMT > SJ Hasil Maklon",
+                targetPath: "/garmen/makloon/sj-hasil-makloon",
             },
             { name: "Planning Produksi", path: "/mmt/planning-produksi" },
             { name: "Komitmen Kirim", path: "/mmt/komitmen-kirim" },

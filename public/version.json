@@ -9,7 +9,7 @@
     "changelog": [
         {
             "type": "added",
-            "text": "Penambahan pencarian stok bahan WH-21"
+            "text": "Export Excel search bahan"
         }
     ]
 }
