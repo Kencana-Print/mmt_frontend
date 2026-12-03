@@ -21,6 +21,7 @@
             <option value="">Semua Gudang</option>
             <option value="WH-16">WH-16 (Utama)</option>
             <option value="GPM">GPM (Bahan)</option>
+            <option value="WH-21">WH-21 (Bahan Sisa)</option>
           </select>
         </div>
 
@@ -290,7 +291,7 @@ const handleCheck = async () => {
 
   try {
     const res = await api.get(`${API_URL}/quick-check`, {
-      params: { barcode: barcode },
+      params: { barcode: barcode, gdg_kode: selectedGdg.value },
     });
 
     if (res.data.success) {
