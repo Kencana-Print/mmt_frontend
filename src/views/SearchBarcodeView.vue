@@ -139,8 +139,9 @@
             <span class="th-status">Status</span>
             <span class="th-barcode">Barcode</span>
             <span class="th-name">Nama Barang</span>
-            <span class="th-qty text-right">Stok</span>
-            <span class="th-qty text-right">Lebar</span>
+            <span class="th-gdg">Gudang</span>
+            <span class="th-qty text-right">Stok (m)</span>
+            <span class="th-qty text-right">Lebar (m)</span>
           </div>
 
           <div
@@ -160,18 +161,21 @@
                 >
                 <span v-else class="pending-mark">⭕</span>
               </div>
-              <div class="card-left">
+              <div class="card-barcode">
                 <span class="history-barcode">{{ item.Barcode }}</span>
-                <span class="history-name">
-                  <small class="txt-gdg">[{{ item.Gudang }}]</small>
-                  {{ item.Kode }} - {{ item.Nama_Bahan }}
-                </span>
+                <span class="history-kode">{{ item.Kode || '-' }}</span>
+              </div>
+              <div class="card-name">
+                <span class="history-name" :title="item.Nama_Bahan">{{ item.Nama_Bahan || '-' }}</span>
+              </div>
+              <div class="card-gdg">
+                <span class="gdg-pill">{{ item.Gudang || '-' }}</span>
               </div>
               <div class="card-right">
-                <div class="stok-tag">{{ item.Stok_Sistem }} m</div>
+                <div class="stok-tag">{{ Number(item.Stok_Sistem || 0).toFixed(2) }}</div>
               </div>
               <div class="card-right">
-                <div class="stok-tag lebar-tag">{{ Number(item.Lebar || 0).toFixed(2) }} m</div>
+                <div class="stok-tag lebar-tag">{{ Number(item.Lebar || 0).toFixed(2) }}</div>
               </div>
             </div>
 
@@ -559,11 +563,16 @@ onMounted(() => {
 
 /* Kolom Barcode & Name - Dibuat Flexible */
 .th-barcode,
-.card-left {
-  flex: 1; /* Mengambil sisa ruang */
+.card-barcode {
+  width: 140px;
+  flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  min-width: 0; /* Mencegah overflow */
+  align-items: center;
+  gap: 4px;
+}
+.card-name {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Kolom Qty / Stok - Dibuat Fixed Width */
@@ -655,6 +664,7 @@ onMounted(() => {
   content:""; position:absolute; inset:-1px; border-radius:20px; padding:1px;
   background: linear-gradient(135deg, rgba(56,189,248,.35), rgba(99,102,241,.25), transparent 60%);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude; pointer-events:none;
 }
 
@@ -740,6 +750,23 @@ onMounted(() => {
   margin-left: 8px;
 }
 .btn-export-excel:hover { background: #059669; }
+
+/* Table column alignment */
+.th-name, .card-name { flex: 1; min-width: 180px; }
+.th-gdg, .card-gdg { width: 90px; flex-shrink: 0; text-align: center; justify-content: center; }
+.card-barcode { flex-direction: column; align-items: flex-start; gap: 2px; }
+.history-kode { font-size: 11px; color: #94a3b8; font-family: monospace; }
+.gdg-pill {
+  display: inline-block;
+  background: #ecfdf5;
+  color: #047857;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lebar-tag { background: #fef3c7; color: #92400e; }
 
 /* Animations */
 .animate-pop {
