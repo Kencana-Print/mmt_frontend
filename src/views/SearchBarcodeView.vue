@@ -62,6 +62,13 @@
           <kbd>ENTER</kbd>
         </div>
         <button @click="clearDisplay" class="btn-clear">Refresh</button>
+        <button
+          v-if="filteredList.length > 0"
+          class="btn-export-excel"
+          @click="handleExportExcel"
+        >
+          📊 Export Excel
+        </button>
       </div>
     </div>
 
@@ -125,13 +132,6 @@
               class="input-mini-search"
             />
           </div>
-          <button
-            v-if="filteredList.length > 0"
-            class="btn-export-excel"
-            @click="handleExportExcel"
-          >
-            📊 Export Excel
-          </button>
         </div>
 
         <div class="list-container">
@@ -382,7 +382,7 @@ const handleExportExcel = async () => {
       "InventarisBarcode",
       columns,
       rows,
-      `DAFTAR INVENTARIS BARCODE ROL (Gudang: ${selectedGudang.value || "SEMUA GUDANG"})`,
+      `DAFTAR INVENTARIS BARCODE ROL (Gudang: ${selectedGdg.value || "SEMUA GUDANG"})`,
     );
     alert("Export Excel berhasil diunduh.");
   } catch (e) {
@@ -727,6 +727,19 @@ onMounted(() => {
 }
 .btn-load-more:hover { background:#f8fafc; border-color:#cbd5e1; }
 .list-container { max-height: 62vh; overflow-y:auto; padding-right:4px; }
+
+/* Tombol Export Excel di Search Barcode */
+.btn-export-excel {
+  background: #10b981;
+  border: 1px solid #059669;
+  color: #fff;
+  padding: 10px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  margin-left: 8px;
+}
+.btn-export-excel:hover { background: #059669; }
 
 /* Animations */
 .animate-pop {
