@@ -8,8 +8,8 @@
     ],
     "changelog": [
         {
-            "type": "added",
-            "text": "Export Excel search bahan"
+            "type": "changed",
+            "text": "Migrasi Menu Relationship MAP & Penerimaan PO External ke sistem Manksi"
         }
     ]
 }
