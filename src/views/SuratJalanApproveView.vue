@@ -248,16 +248,23 @@ const formatDateDisplay = (dateStr: string | null | undefined) => {
 };
 
 // --- Fetch Detail secara Background untuk keperluan Search SPK ---
-const fetchAllDetailsInBackground = async (items: any[]) => {
+// Nomor generasi: setiap fetchData menaikkannya, sehingga putaran lama berhenti sendiri
+// (tanpa ini putaran menumpuk dan /detail dipanggil berlipat-lipat).
+let fetchGen = 0;
+
+const fetchAllDetailsInBackground = async (items: any[], gen: number) => {
   for (const item of items) {
+    if (gen !== fetchGen) return;
     const nomorSJ = item.Nomor;
-    if (nomorSJ && !details.value[nomorSJ]) {
+    if (nomorSJ && !details.value[nomorSJ] && !loadingDetails.value.has(nomorSJ)) {
       try {
         const res = await api.get(`${API_SURAT_JALAN}/detail`, {
           params: { nomor: nomorSJ },
         });
+        if (gen !== fetchGen) return;
         details.value[nomorSJ] = res.data.data || res.data || [];
       } catch (error) {
+        if (gen !== fetchGen) return;
         details.value[nomorSJ] = [];
       }
     }
@@ -269,6 +276,8 @@ const fetchData = async () => {
   loading.value = true;
   userConfig.cab = getSessionUser()?.cab || "";
   details.value = {}; // Reset cache detail saat data master diperbarui
+  expanded.value = []; // Baris lama (objek basi) tidak boleh memicu fetch detail ulang
+  const gen = ++fetchGen;
 
   try {
     const res = await api.get(`${API_SURAT_JALAN}/`, {
@@ -285,7 +294,7 @@ const fetchData = async () => {
     selectedGudangFilter.value = [...availableGudangList.value];
 
     // Ambil detail secara background agar pencarian SPK langsung bisa mendeteksi data
-    fetchAllDetailsInBackground(masterData.value);
+    fetchAllDetailsInBackground(masterData.value, gen);
   } catch (error) {
     console.error("Gagal mengambil data Surat Jalan:", error);
     toast.error("Gagal mengambil data Surat Jalan");
@@ -300,7 +309,8 @@ const handleExpandUpdate = async (expandedKeys: any[]) => {
   if (!lastItem) return;
 
   const nomorSJ = typeof lastItem === "object" ? lastItem.Nomor : lastItem;
-  if (!nomorSJ || details.value[nomorSJ]) return;
+  if (!nomorSJ || details.value[nomorSJ] || loadingDetails.value.has(nomorSJ))
+    return;
 
   loadingDetails.value.add(nomorSJ);
   try {
@@ -375,23 +385,30 @@ const handleProcessAction = async (
 
   loading.value = true;
   try {
-    const promises = validItems.map((item) =>
-      api.post(
-        `${API_SURAT_JALAN}/${actionType}/${encodeURIComponent(item.Nomor)}`,
-        { kodeGdg: item.KodeGdg },
-      ),
-    );
+    // Berurutan, satu SJ per request: transaksi paralel pada tspk memicu error 1020.
+    const gagal: string[] = [];
+    for (const item of validItems) {
+      try {
+        await api.post(
+          `${API_SURAT_JALAN}/${actionType}/${encodeURIComponent(item.Nomor)}`,
+          { kodeGdg: item.KodeGdg },
+        );
+      } catch (error: any) {
+        gagal.push(
+          `${item.Nomor}: ${error.response?.data?.message || error.message}`,
+        );
+      }
+    }
 
-    await Promise.all(promises);
-
-    toast.success(`Berhasil memproses ${validItems.length} data Surat Jalan!`);
+    const berhasil = validItems.length - gagal.length;
+    if (berhasil > 0) {
+      toast.success(`Berhasil memproses ${berhasil} data Surat Jalan!`);
+    }
+    if (gagal.length > 0) {
+      toast.error(`Gagal ${gagal.length} data. ${gagal.slice(0, 3).join(" | ")}`);
+    }
     selected.value = [];
     fetchData();
-  } catch (error: any) {
-    toast.error(
-      error.response?.data?.message ||
-        `Gagal memproses beberapa aksi ${actionType}`,
-    );
   } finally {
     loading.value = false;
   }
