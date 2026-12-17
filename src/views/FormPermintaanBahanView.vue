@@ -73,8 +73,11 @@ const noPengajuan = ref("");
 const noMppb = ref(""); // ✅ Menyimpan nomor referensi MPPB
 
 // Logika Lock: Hanya mengunci field utama jika data lama dan sudah di-ACC Manager
+const statusPo = ref("");
 const isLocked = computed(() => {
     if (formData.nomor === "AUTO") return false;
+    // PO masih ONPROSES (belum penuh): tetap boleh diubah
+    if (statusPo.value === "ONPROSES") return false;
     return (
         formData.accManager &&
         formData.accManager !== "-" &&
@@ -262,6 +265,7 @@ const loaddataall = async (nomor: string) => {
         formData.pabrikNama = formData.cabang;
         formData.accSpv = d.Req_ACC_User || "-";
         formData.accManager = d.Acc_User || "-";
+        statusPo.value = d.Status_PO || "";
 
         formData.detail = d.Detail.map((item: any) => ({
             sku: item.Kode,
