@@ -8,8 +8,8 @@
     ],
     "changelog": [
         {
-            "type": "fixed",
-            "text": "Edit Purchase Request"
+            "type": "changed",
+            "text": "Migrasi Menu Laporan"
         }
     ]
 }

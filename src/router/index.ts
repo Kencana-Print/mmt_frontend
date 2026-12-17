@@ -1612,7 +1612,14 @@ const routes: RouteRecordRaw[] = [
             {
                 path: "laporan/mmt/ls-bahan-utama",
                 name: "LS Bahan Utama",
-                component: LapLsBahanUtamaView,
+                component: resolveMigratedComponent(LapLsBahanUtamaView),
+                meta: {
+                    title: "LS Bahan Utama",
+                    featureName: "LS Bahan Utama",
+                    sourceMenu: "Laporan > Produksi MMT > LS Bahan Utama",
+                    targetLocation: "Laporan > Produksi MMT > LS Bahan Utama",
+                    targetPath: "/laporan/produksi-mmt/ls-bahan-utama",
+                },
             },
             {
                 path: "laporan/mmt/lap-kartustok-mmt",
@@ -1622,7 +1629,14 @@ const routes: RouteRecordRaw[] = [
             {
                 path: "laporan/mmt/ls-bahan-penolong",
                 name: "LS Bahan Penolong",
-                component: LapLsBahanPenolongView,
+                component: resolveMigratedComponent(LapLsBahanPenolongView),
+                meta: {
+                    title: "LS Bahan Penolong",
+                    featureName: "LS Bahan Penolong",
+                    sourceMenu: "Laporan > Produksi MMT > LS Bahan Penolong",
+                    targetLocation: "Laporan > Produksi MMT > LS Bahan Penolong",
+                    targetPath: "/laporan/produksi-mmt/ls-bahan-penolong",
+                },
             },
             {
                 path: "laporan/mmt/lap-mon-lmkp-mmt",
@@ -1683,7 +1697,14 @@ const routes: RouteRecordRaw[] = [
             {
                 path: "laporan/mmt/lap-spk-mmt",
                 name: "lapSpkMmt",
-                component: LapSpkMmtView,
+                component: resolveMigratedComponent(LapSpkMmtView),
+                meta: {
+                    title: "Laporan SPK MMT",
+                    featureName: "Laporan SPK MMT",
+                    sourceMenu: "Laporan > Produksi MMT > Laporan SPK MMT",
+                    targetLocation: "Laporan > Produksi MMT > Laporan SPK MMT",
+                    targetPath: "/laporan/produksi-mmt/lap-spk-mmt",
+                },
             },
             {
                 path: "laporan/mmt/lap-pemakaian-bahan-tekstil",
@@ -1693,7 +1714,14 @@ const routes: RouteRecordRaw[] = [
             {
                 path: "laporan/mmt/lap-pemakaian-bahan",
                 name: "LapPemakaianBahan",
-                component: LapPemakaianBahanView,
+                component: resolveMigratedComponent(LapPemakaianBahanView),
+                meta: {
+                    title: "Lap. Pemakaian Bahan",
+                    featureName: "Lap. Pemakaian Bahan",
+                    sourceMenu: "Laporan > Produksi MMT > Lap. Pemakaian Bahan",
+                    targetLocation: "Laporan > Produksi MMT > Lap. Pemakaian Bahan",
+                    targetPath: "/laporan/produksi-mmt/lap-pemakaian-bahan",
+                },
             },
             {
                 path: "laporan/mmt/lap-plan-produksi",
@@ -1718,7 +1746,14 @@ const routes: RouteRecordRaw[] = [
             {
                 path: "laporan/mmt/lap-lhk",
                 name: "LapLHK",
-                component: LapLHKView,
+                component: resolveMigratedComponent(LapLHKView),
+                meta: {
+                    title: "Laporan LHK",
+                    featureName: "Laporan LHK",
+                    sourceMenu: "Laporan > Produksi MMT > Laporan LHK",
+                    targetLocation: "Laporan > Produksi MMT > Laporan LHK",
+                    targetPath: "/laporan/produksi-mmt/lap-lhk",
+                },
             },
             {
                 path: "laporan/mmt/lap-hutang",

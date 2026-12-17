@@ -1392,20 +1392,52 @@ const allMenuGroups = [
                     {
                         name: "LS Bahan Utama",
                         path: "/laporan/mmt/ls-bahan-utama",
+                        badge: "MANKSI ↗",
+                        isMigrated: true,
+                        targetLocation: "Laporan > Produksi MMT > LS Bahan Utama",
+                        targetPath: "/laporan/produksi-mmt/ls-bahan-utama",
+                        sourceMenu: "Laporan > Produksi MMT > LS Bahan Utama",
                     },
                     {
                         name: "LS Bahan Penolong",
                         path: "/laporan/mmt/ls-bahan-penolong",
+                        badge: "MANKSI ↗",
+                        isMigrated: true,
+                        targetLocation:
+                            "Laporan > Produksi MMT > LS Bahan Penolong",
+                        targetPath: "/laporan/produksi-mmt/ls-bahan-penolong",
+                        sourceMenu:
+                            "Laporan > Produksi MMT > LS Bahan Penolong",
                     },
                     {
                         name: "Lap. Pemakaian Bahan",
                         path: "/laporan/mmt/lap-pemakaian-bahan",
+                        badge: "MANKSI ↗",
+                        isMigrated: true,
+                        targetLocation:
+                            "Laporan > Produksi MMT > Lap. Pemakaian Bahan",
+                        targetPath: "/laporan/produksi-mmt/lap-pemakaian-bahan",
+                        sourceMenu:
+                            "Laporan > Produksi MMT > Lap. Pemakaian Bahan",
                     },
                     {
                         name: "Laporan SPK MMT",
                         path: "/laporan/mmt/lap-spk-mmt",
+                        badge: "MANKSI ↗",
+                        isMigrated: true,
+                        targetLocation: "Laporan > Produksi MMT > Laporan SPK MMT",
+                        targetPath: "/laporan/produksi-mmt/lap-spk-mmt",
+                        sourceMenu: "Laporan > Produksi MMT > Laporan SPK MMT",
                     },
-                    { name: "Laporan LHK", path: "/laporan/mmt/lap-lhk" },
+                    {
+                        name: "Laporan LHK",
+                        path: "/laporan/mmt/lap-lhk",
+                        badge: "MANKSI ↗",
+                        isMigrated: true,
+                        targetLocation: "Laporan > Produksi MMT > Laporan LHK",
+                        targetPath: "/laporan/produksi-mmt/lap-lhk",
+                        sourceMenu: "Laporan > Produksi MMT > Laporan LHK",
+                    },
                 ],
             },
             {

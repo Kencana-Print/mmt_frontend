@@ -287,8 +287,8 @@ const masterHeaders = [
   { title: "Bahan Awal", key: "PanjangBahanAwal", align: "end" },
   { title: "Sisa", key: "SisaMeterAkhir", align: "end" },
   { title: "Status Bahan", key: "status_bahan", align: "center" },
-  { title: "Bahan", key: "Kode_bahan" },
   { title: "Nama Bahan", key: "nama_Bahan" },
+  { title: "Barcode Bahan", key: "Barcode" },
   { title: "Gudang", key: "Nama_Gudang" },
   { title: "Lengkap", key: "Lengkap", align: "center" },
 ];
