@@ -1061,6 +1061,13 @@ const {
     }
 
     toast.success(resBody?.message || "LHK berhasil disimpan.");
+    if (resBody?.diubah > 0) {
+      toast.info(
+        `Ambil bahan dan sisa ${resBody.diubah} LHK pada roll ini digeser otomatis mengikuti urutan pembuatan LHK. Muat ulang LHK lain yang sedang terbuka.`,
+        { timeout: 12000 },
+      );
+    }
+    for (const p of resBody?.peringatan || []) toast.warning(p, { timeout: 15000 });
 
     const afalInfo = resBody.afalData || resBody.data?.afalData;
 

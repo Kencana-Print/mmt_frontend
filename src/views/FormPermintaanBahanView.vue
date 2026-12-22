@@ -24,6 +24,7 @@ interface DetailItem {
     spk: string;
     namaSPK: string;
     isAcc: boolean;
+    qtyPo?: number; // jumlah yang sudah di-PO; > 0 = baris tidak boleh dihapus/diganti
 }
 
 interface MasterBahan {
@@ -155,6 +156,7 @@ const detailHeaders = [
     { title: "Kode Bahan", key: "sku", width: "120px" },
     { title: "Nama Bahan", key: "namaBarang", sortable: false, width: "250px" },
     { title: "Jumlah", key: "qty", width: "100px", align: "end" as const },
+    { title: "Sudah PO", key: "qtyPo", width: "90px", align: "end" as const },
     { title: "Lebar", key: "Lebar", width: "80px", align: "end" as const },
     { title: "Panjang", key: "Panjang", width: "80px", align: "end" as const },
     { title: "Satuan", key: "satuan", width: "80px" },
@@ -178,8 +180,17 @@ const isFormValid = computed(() => {
     const headerOk =
         !!formData.gudangKode && (!!formData.cabang || !!formData.pabrikNama);
     const detailOk = formData.detail.some((d) => d.sku && Number(d.qty) > 0);
-    return headerOk && detailOk;
+    return headerOk && detailOk && !qtyBawahPo.value;
 });
+
+// Baris yang jumlahnya diturunkan di bawah jumlah yang sudah di-PO (ditolak backend).
+const qtyBawahPo = computed(() =>
+    formData.detail.some(
+        (d) => (d.qtyPo ?? 0) > 0 && Number(d.qty) < (d.qtyPo ?? 0),
+    ),
+);
+
+const isPoLocked = (item: DetailItem) => (item.qtyPo ?? 0) > 0;
 
 const bahanModalMode = computed(() => {
     const kode = formData.gudangKode?.toUpperCase() || "";
@@ -237,6 +248,10 @@ const addDetail = () => {
 
 const removeDetail = (index: number) => {
     if (isLocked.value) return;
+    if (isPoLocked(formData.detail[index])) {
+        toast.warning("Baris ini sudah di-PO dan tidak bisa dihapus.");
+        return;
+    }
     if (formData.detail.length > 1) {
         formData.detail.splice(index, 1);
     } else {
@@ -278,6 +293,7 @@ const loaddataall = async (nomor: string) => {
             spk: item.Nomor_SPK || "",
             namaSPK: item.spk_nama || "",
             isAcc: item.Is_Acc !== "N",
+            qtyPo: Number(item.Qty_PO) || 0,
         }));
         if (
             formData.detail.length === 0 ||
@@ -306,7 +322,7 @@ const handleBahanSelect = (bahan: MasterBahan) => {
     target.satuan = bahan.Satuan;
     target.Panjang = bahan.Panjang || 0;
     target.Lebar = bahan.Lebar || 0;
-    target.qty = 1;
+    if (!(Number(target.qty) > 0)) target.qty = 1; // ganti bahan: jumlah lama dipertahankan
     if (currentDetailIndex.value === formData.detail.length - 1) addDetail();
     isBahanModalVisible.value = false;
 };
@@ -643,6 +659,43 @@ onMounted(() => {
             </v-btn>
         </template>
 
+        <v-alert
+            v-if="isEditMode && isLocked"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="mx-2 mt-2"
+            icon="mdi-lock"
+        >
+            Dokumen terkunci: sudah di-ACC Manager dan status PO
+            <b>{{ statusPo || "-" }}</b
+            >. Kode bahan, SPK, jumlah, dan baris hanya bisa diubah selama
+            status PO <b>ONPROSES</b>.
+        </v-alert>
+        <v-alert
+            v-else-if="isEditMode && statusPo === 'ONPROSES'"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mx-2 mt-2"
+            icon="mdi-information"
+        >
+            Status PO <b>ONPROSES</b>: bahan boleh ditambah, diganti, atau
+            dikurangi. Baris bertanda <v-icon size="14">mdi-lock</v-icon>
+            sudah di-PO: tidak bisa dihapus atau diganti, dan jumlahnya tidak
+            boleh kurang dari kolom <b>Sudah PO</b>.
+        </v-alert>
+        <v-alert
+            v-if="qtyBawahPo"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mx-2 mt-2"
+        >
+            Ada baris dengan jumlah di bawah jumlah yang sudah di-PO. Naikkan
+            jumlahnya agar bisa disimpan.
+        </v-alert>
+
         <div class="form-grid-container">
             <div class="left-column">
                 <v-card flat border>
@@ -953,7 +1006,12 @@ onMounted(() => {
                                     ((currentDetailIndex = index),
                                     (isSPKModalVisible = true))
                                 "
-                                append-inner-icon="mdi-magnify"
+                                :append-inner-icon="
+                                    isLocked ? 'mdi-lock' : 'mdi-magnify'
+                                "
+                                :style="{
+                                    cursor: isLocked ? 'not-allowed' : 'pointer',
+                                }"
                                 readonly
                                 density="compact"
                                 variant="plain"
@@ -970,10 +1028,28 @@ onMounted(() => {
                                 }"
                                 @click="
                                     !isLocked &&
+                                    !isPoLocked(item) &&
                                     ((currentDetailIndex = index),
                                     (isBahanModalVisible = true))
                                 "
-                                append-inner-icon="mdi-magnify"
+                                :append-inner-icon="
+                                    isLocked || isPoLocked(item)
+                                        ? 'mdi-lock'
+                                        : 'mdi-magnify'
+                                "
+                                :style="{
+                                    cursor:
+                                        isLocked || isPoLocked(item)
+                                            ? 'not-allowed'
+                                            : 'pointer',
+                                }"
+                                :title="
+                                    isPoLocked(item)
+                                        ? `Sudah di-PO ${item.qtyPo}: bahan tidak bisa diganti atau dihapus`
+                                        : isLocked
+                                          ? 'Dokumen terkunci'
+                                          : 'Klik untuk pilih bahan'
+                                "
                                 readonly
                                 density="compact"
                                 variant="plain"
@@ -993,10 +1069,33 @@ onMounted(() => {
                             </div>
                         </template>
 
+                        <template #[`item.qtyPo`]="{ item }">
+                            <span
+                                :class="
+                                    isPoLocked(item)
+                                        ? 'text-warning font-weight-bold'
+                                        : 'text-grey'
+                                "
+                            >
+                                <v-icon
+                                    v-if="isPoLocked(item)"
+                                    size="12"
+                                    class="mr-1"
+                                    >mdi-lock</v-icon
+                                >{{ item.qtyPo || 0 }}
+                            </span>
+                        </template>
+
                         <template #[`item.qty`]="{ item }">
                             <v-text-field
                                 v-model.number="item.qty"
                                 type="number"
+                                :min="item.qtyPo || 0"
+                                :readonly="isLocked"
+                                :error="
+                                    isPoLocked(item) &&
+                                    Number(item.qty) < (item.qtyPo ?? 0)
+                                "
                                 density="compact"
                                 variant="plain"
                                 hide-details
@@ -1008,6 +1107,7 @@ onMounted(() => {
                             <v-text-field
                                 v-model="item.keterangan"
                                 type="text"
+                                :readonly="isLocked"
                                 density="compact"
                                 variant="plain"
                                 hide-details
@@ -1015,9 +1115,16 @@ onMounted(() => {
                             />
                         </template>
 
-                        <template #[`item.actions`]="{ index }">
+                        <template #[`item.actions`]="{ item, index }">
+                            <v-icon
+                                v-if="!isLocked && isPoLocked(item)"
+                                size="small"
+                                color="warning"
+                                title="Sudah di-PO: baris tidak bisa dihapus"
+                                >mdi-lock</v-icon
+                            >
                             <v-btn
-                                v-if="!isLocked"
+                                v-else-if="!isLocked"
                                 icon="mdi-delete"
                                 size="x-small"
                                 color="error"

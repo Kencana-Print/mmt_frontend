@@ -931,9 +931,16 @@ const handleDelete = async () => {
     confirm(`Yakin ingin menghapus LHK Cetak nomor ${selectedRow.value.Nomor}?`)
   ) {
     try {
-      await api.delete(`${API_BASE_URL}/${selectedRow.value.Nomor}`);
-      await api.delete(`${API_BASE_URL}/detail/${selectedRow.value.Nomor}`);
+      // Backend menghapus header, detail, stok, dan menghitung ulang rantai roll dalam satu transaksi.
+      const res = await api.delete(`${API_BASE_URL}/${selectedRow.value.Nomor}`);
       toast.success(`LHK ${selectedRow.value.Nomor} berhasil dihapus.`);
+      if (res.data?.diubah > 0) {
+        toast.info(
+          `Ambil bahan dan sisa ${res.data.diubah} LHK pada roll ini digeser otomatis mengikuti urutan pembuatan LHK.`,
+          { timeout: 12000 },
+        );
+      }
+      for (const p of res.data?.peringatan || []) toast.warning(p, { timeout: 15000 });
       await fetchMasterData();
     } catch (error) {
       toast.error("Gagal menghapus data.");
