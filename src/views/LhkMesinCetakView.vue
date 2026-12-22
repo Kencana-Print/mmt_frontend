@@ -83,6 +83,16 @@
       >
         {{ item.Nomor }}
       </span>
+      <v-chip
+        v-if="Number(item.Koreksi_Belum || 0) > 0"
+        size="x-small"
+        color="orange-darken-2"
+        variant="flat"
+        class="ml-2 font-weight-bold"
+        title="LHK ini diubah setelah masuk LHK Approval Cetak dan belum ditarik ulang admin."
+      >
+        DIUBAH
+      </v-chip>
     </template>
 
     <template #item.NomorSPK="{ item }">
@@ -199,6 +209,7 @@ import { format, subDays, parseISO, isValid } from "date-fns";
 import BaseBrowse from "@/components/BaseBrowse.vue";
 import * as XLSX from "xlsx-js-style";
 import api from "@/services/api";
+import { kirimDenganAlasan } from "@/utils/koreksiAlasan";
 
 interface LhkCetakHeader {
   Nomor: string;
@@ -421,6 +432,7 @@ const getRowProps = ({ item }: any) => {
 
   const classes: string[] = [];
   if (isSelected) classes.push("selected-row");
+  if (Number(item?.Koreksi_Belum || 0) > 0) classes.push("row-koreksi");
   return { class: classes.join(" ") };
 };
 
@@ -932,7 +944,11 @@ const handleDelete = async () => {
   ) {
     try {
       // Backend menghapus header, detail, stok, dan menghitung ulang rantai roll dalam satu transaksi.
-      const res = await api.delete(`${API_BASE_URL}/${selectedRow.value.Nomor}`);
+      const res = await kirimDenganAlasan((alasan) =>
+        api.delete(`${API_BASE_URL}/${selectedRow.value.Nomor}`, {
+          params: alasan ? { alasan } : undefined,
+        }),
+      );
       toast.success(`LHK ${selectedRow.value.Nomor} berhasil dihapus.`);
       if (res.data?.diubah > 0) {
         toast.info(
@@ -969,6 +985,9 @@ watch(
 </script>
 
 <style scoped>
+:deep(tr.row-koreksi > td) {
+  background: #fff3e0 !important;
+}
 .text-success {
   color: #4caf50 !important;
 }

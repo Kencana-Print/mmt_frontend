@@ -798,6 +798,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useToast } from "vue-toastification";
 import { useForm } from "@/composables/useForm";
 import api from "@/services/api";
+import { kirimDenganAlasan } from "@/utils/koreksiAlasan";
 import BaseForm from "@/components/BaseForm.vue";
 import MesinLookupView from "@/modal/MesinLookupModal.vue";
 import SpkLookupView from "@/modal/SpkMesinLookupModal.vue";
@@ -1053,7 +1054,15 @@ const {
       existingNomor: isEditMode.value ? formData.value.nomor : null,
     };
 
-    const res = await api.post("/mmt/lhk-cetak", payload);
+    const res = await kirimDenganAlasan((alasan) =>
+      api.post("/mmt/lhk-cetak", {
+        ...payload,
+        header: {
+          ...(payload as any).header,
+          ...(alasan ? { alasan_koreksi: alasan } : {}),
+        },
+      }),
+    );
     const resBody = res.data;
 
     if (resBody?.success === false) {
@@ -2451,7 +2460,15 @@ const handleApprove = async () => {
       existingNomor: formData.value.nomor,
     };
 
-    const response = await api.post("/mmt/lhk-cetak", payload);
+    const response = await kirimDenganAlasan((alasan) =>
+      api.post("/mmt/lhk-cetak", {
+        ...payload,
+        header: {
+          ...(payload as any).header,
+          ...(alasan ? { alasan_koreksi: alasan } : {}),
+        },
+      }),
+    );
     if (response.data.success) {
       toast.success("LHK Berhasil di-ACC.");
       router.push("/mmt/lhk/cetak");

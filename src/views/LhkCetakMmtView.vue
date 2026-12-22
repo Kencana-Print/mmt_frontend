@@ -73,6 +73,16 @@
     <!-- Custom Template Kolom Tabel Utama -->
     <template #item.Nomor="{ item }">
       <span :class="getRowTextColor(item)">{{ item.Nomor }}</span>
+      <v-chip
+        v-if="Number(item.Koreksi_Belum || 0) > 0"
+        size="x-small"
+        color="orange-darken-2"
+        variant="flat"
+        class="ml-2 font-weight-bold"
+        title="LHK Mesin yang dipakai approval ini diubah operator. Tarik ulang LHK Mesin tersebut di approval ini."
+      >
+        PERLU DISESUAIKAN
+      </v-chip>
     </template>
 
     <template #item.Tanggal="{ item }">
@@ -248,7 +258,12 @@ const loadDetails = async (expandedKeys: any[]) => {
 const selectedNomor = computed(() => selected.value[0]?.Nomor || null);
 const getRowProps = ({ item }: any) => {
   return {
-    class: item?.Nomor === selectedNomor.value ? "row-selected" : "",
+    class: [
+      item?.Nomor === selectedNomor.value ? "row-selected" : "",
+      Number(item?.Koreksi_Belum || 0) > 0 ? "row-koreksi" : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
   };
 };
 
@@ -554,5 +569,8 @@ watch(filters, fetchMasterData, { deep: true });
 }
 .row-selected {
   background-color: rgb(216, 239, 255) !important;
+}
+:deep(tr.row-koreksi > td) {
+  background: #fff3e0 !important;
 }
 </style>

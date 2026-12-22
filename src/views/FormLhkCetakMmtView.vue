@@ -3,6 +3,7 @@ import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { format } from "date-fns";
 import api from "@/services/api";
+import { kirimDenganAlasan } from "@/utils/koreksiAlasan";
 import { useToast } from "vue-toastification";
 import PageLayout from "../components/PageLayout.vue";
 import LhkMesinLookupModal from "@/modal/LhkMesinLookupModal.vue";
@@ -264,7 +265,15 @@ const handleSave = async (status: string) => {
         isEditMode.value && formData.nomor !== "AUTO" ? formData.nomor : null,
     };
 
-    const res = await api.post("/mmt/lhk-cetak-mmt", payload);
+    const res = await kirimDenganAlasan((alasan) =>
+      api.post("/mmt/lhk-cetak-mmt", {
+        ...payload,
+        header: {
+          ...(payload as any).header,
+          ...(alasan ? { alasan_koreksi: alasan } : {}),
+        },
+      }),
+    );
 
     if (res.data?.data?.success) {
       toast.success(res.data.message || "Data berhasil disimpan");
