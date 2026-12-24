@@ -9,6 +9,7 @@ import api from "@/services/api";
 import QRCode from "qrcode";
 import BaseForm from "@/components/BaseForm.vue";
 import { useAuthStore } from "@/stores/authStore";
+import { pesanRollDraft } from "@/utils/rollDraft";
 import MesinLookupView from "@/modal/MesinLookupModal.vue";
 import SpkLookupView from "@/modal/SpkMesinLookupModal.vue";
 import {
@@ -436,7 +437,7 @@ const handleDownloadJpg = async () => {
   }
 };
 
-const validateStokBahan = () => {
+const validateStokBahan = (status?: string) => {
   const diambilMeter =
     satuanBahan.value === "ROLL"
       ? Number(formData.value.panjang_bahan || 0)
@@ -466,6 +467,26 @@ const validateStokBahan = () => {
       "Validasi Gagal: Bahan yang diambil lebih sedikit dari sisa bahan!",
     );
     return false;
+  }
+  if (status === "POSTED") {
+    if (!(diambilMeter > 0)) {
+      toast.error("Validasi Gagal: Panjang bahan kosong. Scan barcode roll.");
+      return false;
+    }
+    if (sisaFinalMeter < -0.01) {
+      toast.error(
+        `Validasi Gagal: kebutuhan ${(totalPanjangTerpakai.value + bsPanjang).toFixed(2)} M, bahan hanya ${diambilMeter.toFixed(2)} M. Kurangi qty cetak atau isi Sisa Manual (0 kalau roll habis).`,
+      );
+      return false;
+    }
+    if (
+      sisaFinalMeter <= 0.01 &&
+      !confirm(
+        "PERHATIAN: roll ini akan tercatat HABIS (sisa 0). Lanjutkan?",
+      )
+    ) {
+      return false;
+    }
   }
   return true;
 };
@@ -519,16 +540,18 @@ const autoFillLayout = (isSilent = false) => {
     const totalKolomSPK = Math.ceil(totalCetak / tile);
     let unitsPlaced = 0;
 
+    let kolomAwal = 0; // kolom pertama pada blok yang sedang diisi
     for (let col = 0; col < totalKolomSPK; col++) {
       const tinggiBlokIni = tile * h;
       if (currentY + tinggiBlokIni > maxBahanLebar + 0.01) {
         currentStartX = maxOverallX;
+        kolomAwal = col;
         currentY = 0;
       }
 
       for (let row = 0; row < tile; row++) {
         if (unitsPlaced < totalCetak) {
-          const posX = currentStartX + col * w;
+          const posX = currentStartX + (col - kolomAwal) * w;
           const posY = currentY + row * h;
 
           manualOffsets[unitGlobalIdx] = { x: posX, y: posY, rotation: 0 };
@@ -679,8 +702,17 @@ const handleBarcodeScan = async (fromLoad: boolean | any = false) => {
     const gdgBahan = String(info?.Kode_Gudang || "").trim().toUpperCase();
     if (!isLoad && gdgBahan !== "GPM") {
       toast.error(
-        `⛔ Barang masih di gudang ${info?.Kode_Gudang || gdgBahan || "lain"}! Silahkan masukkan ke gudang produksi (GPM) terlebih dahulu.`,
+        info
+          ? `⛔ Barang masih di gudang ${gdgBahan}! Silahkan masukkan ke gudang produksi (GPM) terlebih dahulu.`
+          : "⛔ Stok barcode ini sudah habis. Cek LHK terakhir yang memakainya.",
       );
+      clearBahan();
+      return;
+    }
+
+    const pesanDraft = pesanRollDraft(info, formData.value.nomor);
+    if (!isLoad && pesanDraft) {
+      toast.error(pesanDraft);
       clearBahan();
       return;
     }
@@ -811,7 +843,7 @@ const validateBeforeSave = (status: string) => {
   ) {
     return toast.error("Gagal Simpan: Ukuran BS tidak boleh kosong!");
   }
-  if (!validateStokBahan()) return;
+  if (!validateStokBahan(status)) return;
 
   if (status === "POSTED" && !isFormValid.value) {
     return toast.error("Cek kelengkapan data & pastikan sisa stok memadai.");

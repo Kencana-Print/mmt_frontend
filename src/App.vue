@@ -1,6 +1,7 @@
 <template>
   <v-app>
     <router-view />
+    <AlasanKoreksiDialog />
 
     <!-- Banner Notifikasi Update di Bawah Layar (Tema Terang / Putih) -->
     <v-snackbar
@@ -95,6 +96,7 @@
 </template>
 
 <script setup lang="ts">
+import AlasanKoreksiDialog from "@/components/dialogs/AlasanKoreksiDialog.vue";
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 

@@ -198,6 +198,95 @@ const handleLhkSelect = async (selectedNomors: string[]) => {
   }
 };
 
+// Samakan qty tiap baris dengan LHK Mesin saat ini (setelah operator mengubah LHK-nya).
+// Hanya mengisi ulang form; perubahan baru tersimpan saat admin menekan Simpan.
+const isSinkron = ref(false);
+// Baris yang qty-nya berubah karena Sinkronkan berkedip sebentar agar mudah dilihat
+const barisBerubah = (row: any) => {
+  row._blink = true;
+  setTimeout(() => {
+    row._blink = false;
+  }, 3000);
+};
+const rowPropsFn = (data: any) => ({
+  class: (data?.item?.raw || data?.item)?._blink ? "row-blink" : "",
+});
+
+const sinkronkanDenganLhkMesin = async () => {
+  const baris = detailData.value.filter(
+    (r: any) => !r.isManual && r.lhkmesin && r.lhkmesin !== "MANUAL",
+  );
+  if (baris.length === 0) {
+    toast.info("Tidak ada baris yang berasal dari LHK Mesin.");
+    return;
+  }
+  isSinkron.value = true;
+  try {
+    const nomor = [...new Set(baris.map((r: any) => String(r.lhkmesin)))];
+    const res = await api.get(`/mmt/lhk-cetak/detail-lookup`, {
+      params: { nomor: nomor.join(",") },
+    });
+    const data = res.data?.data || res.data;
+    const rincian: any[] = Array.isArray(data?.details) ? data.details : [];
+
+    const kunci = (lhk: string, spk: string) => `${lhk}|${String(spk || "").trim()}`;
+    const qtyMesin = new Map<string, number>();
+    for (const d of rincian) {
+      const k = kunci(d.referensi_lhk, d.spk_nomor);
+      qtyMesin.set(k, (qtyMesin.get(k) || 0) + (Number(d.totalcetak) || 0));
+    }
+
+    const perKunci = new Map<string, any[]>();
+    for (const r of baris) {
+      const k = kunci(r.lhkmesin, r.spk_nomor);
+      perKunci.set(k, [...(perKunci.get(k) || []), r]);
+    }
+
+    let diubah = 0;
+    const hilang: string[] = [];
+    const ganda: string[] = [];
+    for (const [k, rows] of perKunci) {
+      if (!qtyMesin.has(k)) {
+        hilang.push(k.replace("|", " / "));
+        continue;
+      }
+      const qty = qtyMesin.get(k) as number;
+      if (rows.length > 1) {
+        const total = rows.reduce((t, r) => t + (Number(r.jumlah_cetak) || 0), 0);
+        if (total !== qty) ganda.push(k.replace("|", " / "));
+        continue;
+      }
+      const row = rows[0];
+      if (Number(row.jumlah_cetak) !== qty) {
+        row.jumlah_cetak = qty;
+        calculateRowM2(detailData.value.indexOf(row));
+        diubah++;
+        barisBerubah(row);
+      }
+    }
+
+    if (diubah > 0) {
+      toast.success(`${diubah} baris disamakan dengan LHK Mesin. Tekan Simpan untuk menyimpan.`);
+    } else if (hilang.length === 0 && ganda.length === 0) {
+      toast.info("Semua baris sudah sama dengan LHK Mesin.");
+    }
+    if (hilang.length > 0) {
+      toast.warning(
+        `LHK Mesin sudah dihapus untuk: ${hilang.join(", ")}. Hapus barisnya bila memang tidak dipakai.`,
+      );
+    }
+    if (ganda.length > 0) {
+      toast.warning(
+        `Beberapa baris untuk LHK / SPK yang sama dan totalnya berbeda: ${ganda.join(", ")}. Sesuaikan manual.`,
+      );
+    }
+  } catch (e: any) {
+    toast.error(e?.response?.data?.message || "Gagal membaca LHK Mesin.");
+  } finally {
+    isSinkron.value = false;
+  }
+};
+
 const calculateRowM2 = (index: number) => {
   const row = detailData.value[index];
   if (!row) return;
@@ -564,6 +653,18 @@ onMounted(() => {
             <v-btn
               size="small"
               color="white"
+              variant="outlined"
+              class="mr-2"
+              prepend-icon="mdi-sync"
+              :loading="isSinkron"
+              :disabled="detailData.length === 0"
+              title="Samakan qty dengan LHK Mesin saat ini"
+              @click="sinkronkanDenganLhkMesin"
+              >Sinkronkan</v-btn
+            >
+            <v-btn
+              size="small"
+              color="white"
               class="text-blue-darken-2"
               variant="elevated"
               prepend-icon="mdi-layers-search"
@@ -576,6 +677,7 @@ onMounted(() => {
             :headers="detailHeaders"
             :items="detailData"
             :items-per-page="-1"
+            :row-props="rowPropsFn"
             density="compact"
             height="400px"
             fixed-header
@@ -705,6 +807,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+@keyframes blink-baris {
+  0%, 100% { background-color: transparent; }
+  25%, 75% { background-color: #ffe082; }
+  50% { background-color: #fff8e1; }
+}
+:deep(tr.row-blink > td) {
+  animation: blink-baris 0.9s ease-in-out 3;
+}
 :deep(thead th) {
   background-color: #1976d2 !important;
   color: white !important;

@@ -603,6 +603,7 @@ import MesinLookupView from "@/modal/MesinLookupModal.vue";
 import SpkLookupView from "@/modal/SpkMemoLookupModal.vue";
 import PageLayout from "../components/PageLayout.vue";
 import { useAuthStore } from "@/stores/authStore";
+import { pesanRollDraft } from "@/utils/rollDraft";
 
 // --- Config Core ---
 const route = useRoute();
@@ -686,7 +687,7 @@ const sisaStokOtomatis = computed(() => {
 const displayPanjangTerpakai = computed(() => {
   if (
     formData.sisa_panjang_manual !== null &&
-    formData.sisa_panjang_manual > 0
+    String(formData.sisa_panjang_manual) !== ""
   ) {
     return formData.Panjang_bahan - formData.sisa_panjang_manual;
   }
@@ -738,17 +739,19 @@ const autoFillLayout = (isSilent = false) => {
     const totalKolomSPK = Math.ceil(totalCetak / tile);
     let unitsPlaced = 0;
 
+    let kolomAwal = 0; // kolom pertama pada blok yang sedang diisi
     for (let col = 0; col < totalKolomSPK; col++) {
       const tinggiBlokIni = tile * h;
       if (currentY + tinggiBlokIni > maxBahanLebar + 0.01) {
         currentStartX = maxOverallX;
+        kolomAwal = col;
         currentY = 0;
         maxColumnWidth = 0;
       }
 
       for (let row = 0; row < tile; row++) {
         if (unitsPlaced < totalCetak) {
-          const posX = currentStartX + col * w;
+          const posX = currentStartX + (col - kolomAwal) * w;
           const posY = currentY + row * h;
 
           manualOffsets[unitGlobalIdx] = { x: posX, y: posY, rotation: 0 };
@@ -883,6 +886,9 @@ const recalculateCombine = () => {
   });
 };
 
+// Roll milik dokumen yang sedang diedit. Stoknya bisa 0 karena dipakai dokumen ini sendiri.
+let rollDokumen: { barcode: string; panjang: number; lebar: number } | null = null;
+
 const handleBarcodeScan = async () => {
   const code = formData.barcode_input?.trim();
   if (!code) return;
@@ -900,9 +906,26 @@ const handleBarcodeScan = async () => {
         .trim()
         .toUpperCase();
       if (wrapper.status !== "READY" || gdgBahan !== "GPM") {
+        if (isEditMode.value && code === rollDokumen?.barcode) {
+          formData.Panjang_bahan = rollDokumen.panjang;
+          formData.Lebar_bahan = rollDokumen.lebar;
+          recalculateCombine();
+          return;
+        }
         toast.error(
-          `⛔ Barang masih di gudang ${coreData?.Kode_Gudang || gdgBahan || "lain"}! Silahkan masukkan ke gudang produksi (GPM) terlebih dahulu.`,
+          coreData
+            ? `⛔ Barang masih di gudang ${gdgBahan}! Silahkan masukkan ke gudang produksi (GPM) terlebih dahulu.`
+            : "⛔ Stok barcode ini sudah habis. Cek LHK terakhir yang memakainya.",
         );
+        formData.sku_aktif = "";
+        formData.kode_bahan_aktif = "";
+        formData.Lebar_bahan = 0;
+        formData.Panjang_bahan = 0;
+        return;
+      }
+      const pesanDraft = pesanRollDraft(coreData, formData.nomor);
+      if (pesanDraft && !(isEditMode.value && code === rollDokumen?.barcode)) {
+        toast.error(pesanDraft);
         formData.sku_aktif = "";
         formData.kode_bahan_aktif = "";
         formData.Lebar_bahan = 0;
@@ -1048,7 +1071,7 @@ const loaddataall = async (nomor: string) => {
         );
 
         let lAwalHistori = parseFloat(
-          firstDetail.AmbilBahanLebar || firstDetail.lprd_lebar || 0,
+          firstDetail.lebar_roll || firstDetail.AmbilBahanLebar || firstDetail.lprd_lebar || 0,
         );
 
         if (formData.jenis === "T") {
@@ -1059,6 +1082,12 @@ const loaddataall = async (nomor: string) => {
         if (lAwalHistori > 0) {
           formData.Lebar_bahan = lAwalHistori;
         }
+
+        rollDokumen = {
+          barcode: String(formData.barcode_input || "").trim(),
+          panjang: pAwalHistori,
+          lebar: formData.Lebar_bahan,
+        };
 
         formData.sisa_panjang_manual = null;
         formData.sisa_lebar_manual = null;
@@ -1080,7 +1109,10 @@ const loaddataall = async (nomor: string) => {
             jumlah: parseFloat(d.J_Order || d.lprd_j_order || 0),
             orientasi: d.Orientasi || d.lprd_orientasi || "lebar",
             sudahcetak: parseFloat(d.Sudah_Cetak_Sebelumnya || 0),
-            kurangcetak_asli: parseFloat(d.Kurang_Cetak || 0),
+            kurangcetak_asli: Math.max(
+              0,
+              (parseFloat(d.J_Order) || 0) - (parseFloat(d.Sudah_Cetak_Sebelumnya) || 0),
+            ),
             totalcetak: parseFloat(d.J_Proof || d.lprd_j_proof || 0),
             lokasi: d.Lokasi || d.lprd_lokasi || "",
             jenis_bahan: d.Jenis_Bahan || d.lprd_bahan || "",
@@ -1100,6 +1132,14 @@ const loaddataall = async (nomor: string) => {
           await handleBarcodeScan();
         }
         recalculateCombine();
+        await nextTick();
+
+        // Sisa tersimpan yang berbeda dari hitungan otomatis berarti diisi manual: tampilkan lagi.
+        const sisaDb = parseFloat(res.details?.[0]?.sisabahan);
+        const sisaTersimpan = formData.jenis === "T" ? sisaDb * 0.9 : sisaDb;
+        if (Math.abs(sisaTersimpan - sisaStokOtomatis.value) > 0.05) {
+          formData.sisa_panjang_manual = Number(sisaTersimpan.toFixed(2));
+        }
       });
     }
   } catch (error) {
@@ -1134,13 +1174,34 @@ const handleSave = async (statusValue: "DRAFT" | "POSTED" = "DRAFT") => {
     return;
   }
 
-  if (
-    statusValue === "POSTED" &&
-    !confirm(
-      "Status POSTED akan memotong stok fisik bahan secara permanen. Lanjutkan?",
-    )
-  ) {
-    return;
+  const manual = formData.sisa_panjang_manual;
+  const adaManual = manual !== null && String(manual ?? "") !== "";
+  const sisaCek = adaManual
+    ? Number(manual)
+    : Number(formData.Panjang_bahan) - totalPanjangTerpakai.value;
+
+  if (statusValue === "POSTED") {
+    if (sisaCek < -0.01) {
+      toast.error(
+        `Gagal Simpan: kebutuhan ${totalPanjangTerpakai.value.toFixed(2)} M, bahan hanya ${Number(formData.Panjang_bahan).toFixed(2)} M. Kurangi qty cetak atau isi Sisa Fisik (0 kalau roll habis).`,
+      );
+      return;
+    }
+    if (sisaCek > Number(formData.Panjang_bahan) + 0.01) {
+      toast.error("Gagal Simpan: Sisa Fisik melebihi panjang bahan awal.");
+      return;
+    }
+    const peringatanHabis =
+      sisaCek <= 0.01
+        ? `PERHATIAN: roll ${formData.barcode_input} akan tercatat HABIS (sisa 0).\n\n`
+        : "";
+    if (
+      !confirm(
+        `${peringatanHabis}Status POSTED akan memotong stok fisik bahan secara permanen. Lanjutkan?`,
+      )
+    ) {
+      return;
+    }
   }
 
   isSaving.value = true;
@@ -1153,7 +1214,7 @@ const handleSave = async (statusValue: "DRAFT" | "POSTED" = "DRAFT") => {
     if (
       formData.sisa_panjang_manual !== null &&
       formData.sisa_panjang_manual !== undefined &&
-      Number(formData.sisa_panjang_manual) > 0
+      String(formData.sisa_panjang_manual) !== ""
     ) {
       sisaPanjangFinal = Number(formData.sisa_panjang_manual);
     }

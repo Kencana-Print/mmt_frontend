@@ -8,8 +8,8 @@
     ],
     "changelog": [
         {
-            "type": "changed",
-            "text": "Perbaikan purchase request"
+            "type": "fixed",
+            "text": "Perbaikan pemanggilan barocode bahan"
         }
     ]
 }

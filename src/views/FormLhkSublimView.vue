@@ -641,6 +641,7 @@ import { useToast } from "vue-toastification";
 import { useRoute, useRouter } from "vue-router";
 import api from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
+import { pesanRollDraft } from "@/utils/rollDraft";
 
 import BaseForm from "@/components/BaseForm.vue";
 import { useForm } from "@/composables/useForm";
@@ -978,6 +979,31 @@ const validateBeforeSave = (status: string) => {
   if (status === "POSTED" && !isFormValid.value) {
     return toast.error("Cek kembali kelengkapan data atau QTY pekerjaan.");
   }
+  if (status === "POSTED") {
+    const bahan = Number(formData.value.Panjang_bahan) || 0;
+    const manual = formData.value.sisa_panjang_manual;
+    const sisa =
+      String(manual ?? "").trim() !== ""
+        ? Number(manual)
+        : sisaStokOtomatisM.value;
+    if (!(bahan > 0)) {
+      return toast.error("Panjang bahan kosong. Scan ulang barcode roll.");
+    }
+    if (sisa < -0.01) {
+      return toast.error(
+        `Kebutuhan ${(bahan - sisa).toFixed(2)} M, bahan hanya ${bahan.toFixed(2)} M. Kurangi qty atau isi Sisa Manual (0 kalau roll habis).`,
+      );
+    }
+    if (sisa > bahan + 0.01) {
+      return toast.error("Sisa bahan melebihi panjang bahan awal.");
+    }
+    if (
+      sisa <= 0.01 &&
+      !confirm("PERHATIAN: roll ini akan tercatat HABIS (sisa 0). Lanjutkan?")
+    ) {
+      return;
+    }
+  }
 
   formData.value.lstatus = status;
   showSaveDialog.value = true;
@@ -1236,7 +1262,8 @@ const rollStyle = computed(() => ({
   backgroundSize: `${SCALE}px 100%`,
 }));
 
-const handleBarcodeScan = async () => {
+const handleBarcodeScan = async (fromLoad: boolean | any = false) => {
+  const isLoad = fromLoad === true;
   const code = formData.value.barcode_input?.trim();
   if (!code) return;
 
@@ -1261,8 +1288,21 @@ const handleBarcodeScan = async () => {
     const info = wrapperData.data;
     const statusGudang = wrapperData.status;
 
+    // Saat edit, stok bisa 0 karena dipakai LHK ini sendiri: pertahankan data tersimpan.
+    if (isLoad && (!info || statusGudang !== "READY")) {
+      recalculateCombine();
+      return;
+    }
+
     if (!info) {
       toast.error("Detail material kosong atau stok habis!");
+      clearBahan();
+      return;
+    }
+
+    const pesanDraft = pesanRollDraft(info, formData.value.lsb_nomor);
+    if (!isLoad && pesanDraft) {
+      toast.error(pesanDraft);
       clearBahan();
       return;
     }
@@ -1609,7 +1649,7 @@ onMounted(async () => {
   if (isEditMode.value) {
     await fetchData();
     if (formData.value.barcode_input) {
-      await handleBarcodeScan();
+      await handleBarcodeScan(true);
     }
     recalculateCombine();
   }

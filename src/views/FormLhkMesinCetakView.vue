@@ -804,6 +804,7 @@ import MesinLookupView from "@/modal/MesinLookupModal.vue";
 import SpkLookupView from "@/modal/SpkMesinLookupModal.vue";
 import MaklonLookupView from "@/modal/MaklonLookupModal.vue";
 import { useAuthStore } from "@/stores/authStore";
+import { pesanRollDraft } from "@/utils/rollDraft";
 import {
   IconSearch,
   IconTrash,
@@ -1993,6 +1994,13 @@ const handleBarcodeScan = async (fromLoad: boolean | any = false) => {
       return;
     }
 
+    const pesanDraft = pesanRollDraft(info, formData.value.nomor);
+    if (!isLoad && pesanDraft) {
+      toast.error(pesanDraft);
+      clearBahan();
+      return;
+    }
+
     const lhkTerakhir = info.Lhk_Terakhir;
 
     if (
@@ -2062,6 +2070,12 @@ const handleSyncStokBahan = async () => {
         clearBahan();
         return;
       }
+    }
+
+    const pesanDraft = pesanRollDraft(resData, formData.value.nomor);
+    if (pesanDraft) {
+      toast.error(pesanDraft);
+      return;
     }
 
     if (resData && resData.Sisa_Panjang !== undefined) {

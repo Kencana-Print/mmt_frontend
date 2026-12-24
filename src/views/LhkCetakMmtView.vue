@@ -50,11 +50,6 @@
       </v-select>
 
       <v-spacer />
-
-      <div class="d-flex align-center ga-2 text-caption">
-        <v-icon color="red" size="x-small">mdi-square</v-icon>
-        <span>Belum Lengkap</span>
-      </div>
     </template>
 
     <!-- Tombol Ekstra untuk Export Excel -->
@@ -72,7 +67,7 @@
 
     <!-- Custom Template Kolom Tabel Utama -->
     <template #item.Nomor="{ item }">
-      <span :class="getRowTextColor(item)">{{ item.Nomor }}</span>
+      <span>{{ item.Nomor }}</span>
       <v-chip
         v-if="Number(item.Koreksi_Belum || 0) > 0"
         size="x-small"
@@ -87,16 +82,6 @@
 
     <template #item.Tanggal="{ item }">
       {{ safeFormatDate(item.Tanggal) }}
-    </template>
-
-    <template #item.Lengkap="{ item }">
-      <v-chip
-        size="x-small"
-        :color="item.Lengkap === 'Y' ? 'success' : 'error'"
-        variant="flat"
-      >
-        {{ item.Lengkap === "Y" ? "YA" : "TIDAK" }}
-      </v-chip>
     </template>
 
     <template #item.cetak_meter="{ value }">
@@ -293,10 +278,6 @@ const handleDelete = async () => {
   } catch (e) {
     toast.error("Gagal menghapus data");
   }
-};
-
-const getRowTextColor = (item: any) => {
-  return item.Lengkap !== "Y" ? "text-error font-weight-bold" : "";
 };
 
 const safeFormatDate = (d: string) => {
