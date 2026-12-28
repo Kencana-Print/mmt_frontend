@@ -8,8 +8,8 @@
     ],
     "changelog": [
         {
-            "type": "fixed",
-            "text": "Perbaikan pemanggilan barcode bahan"
+            "type": "changed",
+            "text": "Migrasi Menu Monitoring & Dokumen"
         }
     ]
 }
