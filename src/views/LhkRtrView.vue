@@ -220,20 +220,16 @@ const exportToExcel = async () => {
   loading.value.headers = true;
   try {
     for (const header of masterData.value) {
-      if (
-        !details.value[header.nomor] ||
-        details.value[header.nomor].length === 0
-      ) {
-        try {
-          const response = await api.get(
-            `${API_BASE_URL}/detail/${header.nomor}`,
-          );
-          details.value[header.nomor] =
-            response.data?.data || response.data || [];
-        } catch (e) {
-          console.error(`Gagal pre-fetch detail RTR nomor ${header.nomor}:`, e);
-          details.value[header.nomor] = [];
-        }
+      // selalu ambil ulang: cache hasil expand bisa basi (mis. setelah mutasi/backfill)
+      try {
+        const response = await api.get(
+          `${API_BASE_URL}/detail/${header.nomor}`,
+        );
+        details.value[header.nomor] =
+          response.data?.data || response.data || [];
+      } catch (e) {
+        console.error(`Gagal pre-fetch detail RTR nomor ${header.nomor}:`, e);
+        details.value[header.nomor] = details.value[header.nomor] || [];
       }
     }
 
