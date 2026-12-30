@@ -9,7 +9,7 @@
     "changelog": [
         {
             "type": "changed",
-            "text": "Export excel LHK Sublim RTR"
+            "text": "Migrasi Menu Permintaan Pembelian dan Purchase Request (PR)"
         }
     ]
 }

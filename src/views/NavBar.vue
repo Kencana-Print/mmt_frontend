@@ -1098,10 +1098,22 @@ const allMenuGroups = [
                     {
                         name: "Daftar Permintaan Pembelian",
                         path: "/mmt/pengajuan-permintaan",
+                        badge: "MANKSI ↗",
+                        isMigrated: true,
+                        targetLocation: "Lintas Divisi > Permintaan Pembelian Bahan (divisi MMT)",
+                        targetPath: "/mmt/bahan-baku-produksi/permintaan-pembelian",
+                        sourceMenu:
+                            "Produksi MMT > Bahan Baku & Produksi > Daftar Permintaan Pembelian",
                     },
                     {
                         name: "Purchase Request (PR)",
                         path: "/mmt/permintaan-bahan",
+                        badge: "MANKSI ↗",
+                        isMigrated: true,
+                        targetLocation: "MMT > Bahan Baku & Produksi > Purchase Request (PR)",
+                        targetPath: "/mmt/bahan-baku-produksi/purchase-request",
+                        sourceMenu:
+                            "Produksi MMT > Bahan Baku & Produksi > Purchase Request (PR)",
                     },
                     { name: "Penerimaan Bahan", path: "/mmt/penerimaan-bahan" },
                     { name: "Retur Produksi", path: "/mmt/retur-produksi" },
